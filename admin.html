@@ -33,19 +33,23 @@ async function users(){let l;try{l=await api("GET","?a=users")}catch(e){if(e.sta
 const box=$("ul");box.replaceChildren(l.length?"":h("p",{className:"sub"},"Belum ada penulis."));
 l.forEach(u=>box.append(h("div",{className:"u"},
 h("div",{},h("b",{},u.username),h("span",{className:"bd"+(u.active?" on":"")},u.active?"Aktif":"Belum buat sandi")),
-h("p",{className:"meta"},"Akun dibuat "+fmt(u.created)+". Sandi dibuat penulis: "+fmt(u.pw_set)+". Login terakhir: "+fmt(u.last_login)+". Tulisan: "+u.n+"."),
+h("p",{className:"meta"},"Akun dibuat "+fmt(u.created)+". Sandi dibuat penulis: "+fmt(u.pw_set)+". Login terakhir: "+fmt(u.last_login)+". Tulisan: "+u.n+". Menunggu persetujuan: "+u.np+"."),
 h("div",{className:"row"},h("button",{onclick:()=>view(u.username)},"Lihat tulisan"),
 h("button",{onclick:async()=>{if(!confirm("Reset sandi "+u.username+"? Sandi lamanya tidak berlaku dan dia harus membuat sandi baru."))return;try{const r=await api("POST","?a=reset",{username:u.username});code(r.username,r.code);users()}catch(e){toast(e.message)}}},"Reset sandi"),
 h("button",{className:"dg",onclick:async()=>{if(!confirm("Hapus "+u.username+" beserta SEMUA tulisannya?"))return;await api("DELETE","?a=user&u="+encodeURIComponent(u.username));$("dt").classList.add("hide");users()}},"Hapus")))))}
 async function view(u){const l=await api("GET","?a=uw&u="+encodeURIComponent(u));$("dt").classList.remove("hide");$("dth").textContent="Tulisan "+u;
 const d=$("dl");d.replaceChildren(l.length?"":h("p",{className:"sub"},"Belum ada tulisan."));
 l.forEach(w=>{const pre=h("pre",{className:"hide"},w.body||"(kosong)"),cm=h("div",{className:"hide"});
-d.append(h("div",{className:"w"},h("b",{},w.title||"Tanpa judul"),h("span",{className:"bd"+(w.published?" on":"")},w.published?"Terbit":"Draf"),
+d.append(h("div",{className:"w"},h("b",{},w.title||"Tanpa judul"),h("span",{className:"bd"+(w.published?" on":"")},{pending:"Menunggu persetujuan",approved:"Terbit",rejected:"Ditolak"}[w.status]||"Draf"),
 h("p",{className:"meta"},[w.tag,w.date,"diubah "+fmt(w.updated)].filter(Boolean).join(", ")),pre,
 cm,h("div",{className:"row"},h("button",{onclick:()=>pre.classList.toggle("hide")},"Baca isi"),h("button",{onclick:()=>komen(w,cm)},"Komentar ("+(w.nc||0)+")"),
+w.status==="pending"?h("button",{className:"pri",onclick:()=>putus("approve",w,u)},"Setujui"):"",
+w.status==="pending"?h("button",{className:"dg",onclick:()=>putus("reject",w,u)},"Tolak"):"",
 w.published?h("button",{onclick:async()=>{await api("PUT","?a=unpub&id="+w.id);view(u)}},"Tarik dari publik"):"",
 h("button",{className:"dg",onclick:async()=>{if(!confirm("Hapus tulisan ini?"))return;await api("DELETE","?a=dw&id="+w.id);view(u);users()}},"Hapus"))))});
 await imgs(u);$("dt").scrollIntoView({behavior:"smooth"})}
+async function putus(x,w,u){if(!confirm((x==="approve"?"Setujui dan terbitkan":"Tolak")+" \""+(w.title||"Tanpa judul")+"\"?"))return;
+try{await api("PUT","?a="+x+"&id="+w.id,{updated:w.updated});toast(x==="approve"?"Disetujui":"Ditolak")}catch(e){toast(e.message)}await view(u);users()}
 async function komen(w,box){box.classList.toggle("hide");if(!box.classList.contains("hide"))await muat(w,box)}
 async function muat(w,box){box.replaceChildren();let l=[];try{l=await api("GET","?a=acm&id="+w.id)}catch(e){return toast(e.message)}
 if(!l.length)return box.append(h("p",{className:"meta"},"Belum ada komentar."));
